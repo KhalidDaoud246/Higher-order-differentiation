@@ -29,7 +29,9 @@ let observer;
 const two = number=>String(number).padStart(2,'0');
 const tr = (en,ar)=>language==='ar'?ar:en;
 const escapeText = value=>String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const notation = text=>escapeText(text).replace(/\^\{([^{}]+)\}/g,'<sup>$1</sup>').replace(/_\{([^{}]+)\}/g,'<sub>$1</sub>');
+const notation = text=>escapeText(text)
+  .replace(/\^\{([^{}]+)\}|\^([a-zA-Z0-9α-ω])(?![a-zA-Z0-9α-ω])/g,(_,group,symbol)=>'<sup>'+(group??symbol)+'</sup>')
+  .replace(/_\{([^{}]+)\}|_([a-zA-Z0-9α-ω])(?![a-zA-Z0-9α-ω])/g,(_,group,symbol)=>'<sub>'+(group??symbol)+'</sub>');
 const rich = text=>text.split('~').map((part,i)=>i%2?'<bdi class="math" dir="ltr">'+notation(part)+'</bdi>':escapeText(part)).join('');
 const pages = range=>'<bdi dir="ltr">'+range+'</bdi>';
 const chapterName = chapter=>tr(chapter.title,chapter.ar);
@@ -51,6 +53,7 @@ function nav(){
     '<nav class="top-nav" aria-label="'+tr('Main navigation','أقسام الموقع')+'">'+
     navItem('#home',tr('Overview','الرئيسية'),route==='home')+
     navItem('#practice',tr('Exam practice','تدريب الامتحان'),route==='practice')+
+    navItem('#recall',tr('Exam recall','بصمجة'),route==='recall')+
     navItem('#sources',tr('Exam map','خريطة الامتحانات'),route==='sources')+
     '</nav><div class="controls">'+
     '<button class="control lang-control" data-toggle="language" lang="'+tr('ar','en')+'" aria-label="'+tr('Switch to Arabic','Switch to English')+'">'+tr('عربي','EN')+'</button>'+
@@ -76,7 +79,7 @@ function home(){
     '<div class="grid">'+cards+'</div></section>'+
     '<section class="section focus-card" data-anchor="exam"><div><div class="kicker">'+tr('Written exam','الامتحان المقالي')+'</div><h2>'+tr('Practise the questions that repeat','اتدرّب على الأفكار اللي اتكررت')+'</h2>'+
     '<p>'+tr('Start with Taylor and Lagrange remainder, then try Euler proofs and the remaining topics. Every prompt is in English.','ابدأ بـ Taylor وLagrange remainder، وبعدها جرّب إثباتات Euler وباقي المواضيع. كل نصوص الأسئلة بالإنجليزي.')+'</p></div>'+
-    '<a class="btn" href="#sources">'+tr('View exam map','شوف خريطة الامتحانات')+'</a></section>'+footer();
+    '<a class="btn" href="#recall">'+tr('Open exam recall','افتح بصمجة')+'</a></section>'+footer();
 }
 const labSettings = [
   {title:['Domain explorer','جرّب الـ Domain'], description:['Move the point and switch between three regions. A dashed boundary is excluded.','حرّك النقطة وبدّل شكل المجال. الحد المتقطع مستبعد.'], label:['Test point x-coordinate','إحداثي x لنقطة الاختبار'],modes:[['disk','Open disk'],['wedge','Square root × log'],['square','Closed square']],range:[-3,3,.1,1]},
@@ -168,11 +171,11 @@ function sourcesView(){
   return '<header class="page-head" data-anchor="source-top"><div class="kicker">'+tr('Source pages','صفحات المصادر')+'</div><h1>'+tr('Exam map','خريطة الامتحانات')+'</h1>'+
     '<p>'+tr('N refers to a page of the handwritten notes. E refers to a page of the compiled exams. Page numbers are the PDF positions, starting at 1.','حرف N يشير لصفحة من المذكرة، وحرف E لصفحة من تجميعة الامتحانات. الأرقام حسب ترتيب الصفحات في الـ PDF من ١.')+'</p></header>'+
     '<section class="section box"><div class="section-head"><h2>'+tr('Patterns in the papers','الأفكار في الورق')+'</h2></div><div class="patterns">'+patterns.map(([name,ar,ref,en,egy,id])=>
-    '<article class="pattern"><a href="#practice" data-show-question="'+id+'">'+tr(name,ar)+'</a> <bdi class="source">'+ref+'</bdi><p>'+tr(en,egy)+'</p></article>').join('')+'</div></section>'+
+    '<article class="pattern"><a href="#recall" data-recall-open="'+id+'">'+tr(name,ar)+'</a> <bdi class="source">'+ref+'</bdi><p>'+tr(en,egy)+'</p></article>').join('')+'</div></section>'+
     '<section class="section box"><h2>'+tr('How the papers were used','استخدمت الورق إزاي')+'</h2><div class="patterns">'+
     '<p>'+tr('E2–4 and E5–7 show the same multiple-choice paper, with a named signature on E4 and E7. They count as one paper. Author attribution for the other pages is unverified. Relevant objective items were rewritten as written prompts.','E2–4 وE5–7 نسختين من نفس ورقة الاختيار، والاسم ظاهر على E4 وE7. اتحسبوا ورقة واحدة. نسبة باقي الصفحات لدكتور معيّن غير مؤكدة. حوّلت الاختيار المرتبط بالمذكرة لسؤال مقالي.')+'</p>'+
     '<p>'+tr('E2 Q1 shows two expressions in its line. The practice item uses the square-root/log expression supported by the choices. E9 Q3 uses inverse secant. With u=xy², differentiate using uₓ/[|u|√(u²−1)], giving 1/(2√3) at (2,1).','في E2 Q1 السطر فيه تعبيرين. التدريب بيستخدم صيغة الجذر مع الـ log لأنها بتوافق الاختيارات. وفي E9 Q3، اشتق arcsec(u) باستخدام uₓ/[|u|√(u²−1)] مع u=xy². عند (2,1) تدي 1/(2√3).')+'</p>'+
-    '<p>'+tr('The study scope follows the five chapters in the notes. The papers additionally contain double and triple integrals, coordinate changes, conservative fields, line integrals and Green’s theorem. Those exam-only topics fall outside these notes.','الفصول الخمسة جاية من المذكرة. التجميعة فيها كمان double وtriple integrals، تحويل إحداثيات، conservative fields، line integrals وGreen’s theorem. الموضوعات دي ظهرت في الامتحانات وهي خارج المذكرة اللي اتبعتت.')+'</p>'+
+    '<p>'+tr('The course follows the five chapters in the notes. Exam Recall also covers double and triple integrals, coordinate changes, line integrals and Green’s theorem under Outside the notes.','الفصول الخمسة بتتبع المذكرة. في بصمجة هتلاقي حلول double وtriple integrals، وتحويل الإحداثيات، وline integrals وGreen’s theorem تحت «خارج المذكرة».')+'</p>'+
     '<p>'+tr('Original practice is a set of new questions written in the same style. The source labels indicate the evidence behind each adapted prompt.','الأسئلة اللي عليها «تدريب جديد» أسئلة متألفة بنفس النمط. جنب كل سؤال مبني على امتحان هتلاقي مرجع الصفحة ورقم السؤال.')+'</p></div></section>'+footer();
 }
 
@@ -192,9 +195,10 @@ function drawPage(){
   nav();
   const chapterMatch=/^chapter-([1-5])$/.exec(route);
   main.innerHTML = chapterMatch ? chapterView(Number(chapterMatch[1])-1) :
-    route==='practice' ? practiceView() : route==='sources' ? sourcesView() : home();
+    route==='practice' ? practiceView() : route==='recall' ? recallView() : route==='sources' ? sourcesView() : home();
   document.title=(chapterMatch?chapterName(chapters[Number(chapterMatch[1])-1])+' · ':
-    route==='practice'?tr('Exam practice · ','التدريب المقالي · '):route==='sources'?tr('Exam map · ','خريطة الامتحانات · '):'')+tr('Calculus Studio','معمل التفاضل');
+    route==='practice'?tr('Exam practice · ','التدريب المقالي · '):
+    route==='recall'?tr('Exam recall · ','بصمجة · '):route==='sources'?tr('Exam map · ','خريطة الامتحانات · '):'')+tr('Calculus Studio','معمل التفاضل');
   $$('details[data-example]').forEach(details=>details.addEventListener('toggle',()=>{
     if(details.open) openExamples.add(details.dataset.example);
     else openExamples.delete(details.dataset.example);
@@ -208,7 +212,7 @@ function drawPage(){
 }
 function changeRoute(focus=true){
   const fragment=location.hash.slice(1);
-  const target=/^(chapter-[1-5]|practice|sources)$/.test(fragment)?fragment:'home';
+  const target=/^(chapter-[1-5]|practice|recall|sources)$/.test(fragment)?fragment:'home';
   if(target===route && !focus) return;
   route=target;
   drawPage();
@@ -355,6 +359,13 @@ document.addEventListener('click',event=>{
   if(!element) return;
   const d=element.dataset;
   if(d.toggle) setStyle(d.toggle,element);
+  if(d.recallScope){
+    recallFilters.scope=d.recallScope;
+    $$('[data-recall-scope]').forEach(button=>button.setAttribute('aria-pressed',String(button===element)));
+    updateRecallSelection(true);
+  }
+  if(d.recallPick) pickRecall(d.recallPick);
+  if(d.recallOpen) Object.assign(recallFilters,{scope:'notes',paper:'all',format:'all',pick:d.recallOpen});
   if(d.jump){
     event.preventDefault();
     $('#'+d.jump).scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});
@@ -425,6 +436,10 @@ document.addEventListener('input',event=>{
 document.addEventListener('change',event=>{
   const el=event.target;
   if(el.dataset.filter){practice[el.dataset.filter]=el.value;drawPage();$('[data-filter="'+el.dataset.filter+'"]').focus({preventScroll:true});}
+  if(el.dataset.recallFilter){
+    recallFilters[el.dataset.recallFilter]=el.value;
+    updateRecallSelection(true);
+  }
   if(el.dataset.rubric){
     getAttempt(el.dataset.rubric).steps[Number(el.dataset.step)]=el.checked;
     save('attempts',attempts);
